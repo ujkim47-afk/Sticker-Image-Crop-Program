@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>띠부씰 크롭 스튜디오 (3.3 × 4.7 cm)</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard/Inter 느낌의 Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        /* 투명 배경 체커보드 패턴 */
+        .checkerboard {
+            background-image: 
+                linear-gradient(45deg, #e5e7eb 25%, transparent 25%), 
+                linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #e5e7eb 75%), 
+                linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+        }
+        /* 커스텀 슬라이더 스타일 */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            background: #e2e8f0;
+            height: 6px;
+            border-radius: 3px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            background-color: #6366f1;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="scissors" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">띠부씰 크롭 스튜디오</h1>
+                    <p class="text-xs text-slate-500">정규 규격 3.3 × 4.7 cm (300 DPI 인쇄 대응)</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    비율 고정 33 : 47
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 좌측/중앙: 작업 캔버스 영역 -->
+            <div class="lg:col-span-7 flex flex-col space-y-4">
+                <!-- 업로드 & 캔버스 카드 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <!-- 툴바 -->
+                    <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50">
+                        <div class="flex items-center space-x-2">
+                            <label class="cursor-pointer inline-flex items-center px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition shadow-sm">
+                                <i data-lucide="upload" class="w-4 h-4 mr-1.5"></i>
+                                사진 불러오기
+                                <input type="file" id="imageInput" accept="image/*" class="hidden">
+                            </label>
+                            <button id="openWebcamBtn" class="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
+                                <i data-lucide="camera" class="w-4 h-4 mr-1.5"></i>
+                                웹캠 촬영
+                            </button>
+                            <button id="resetBtn" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-sm font-medium transition" title="위치 및 확대 초기화">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4 mr-1"></i>
+                                초기화
+                            </button>
+                        </div>
+                        <div class="flex items-center space-x-1 text-xs text-slate-500">
+                            <i data-lucide="move" class="w-3.5 h-3.5"></i>
+                            <span>드래그하여 이동 · 휠/슬라이더로 확대</span>
+                        </div>
+                    </div>
+
+                    <!-- 크롭 뷰포트 -->
+                    <div id="dropZone" class="relative w-full h-[460px] sm:h-[520px] checkerboard flex items-center justify-center overflow-hidden select-none touch-none">
+                        <!-- 이미지 없을 때 안내 문구 -->
+                        <div id="emptyState" class="text-center p-6 pointer-events-none">
+                            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/90 shadow-sm flex items-center justify-center text-slate-400 border border-slate-200">
+                                <i data-lucide="image-plus" class="w-8 h-8"></i>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-700">인물 사진을 여기에 끌어다 놓거나</p>
+                            <p class="text-xs text-slate-500 mt-1">상단의 '사진 불러오기' 버튼을 눌러주세요.</p>
+                        </div>
+
+                        <!-- 인터랙티브 캔버스 -->
+                        <canvas id="editorCanvas" class="hidden cursor-grab active:cursor-grabbing max-w-full max-h-full"></canvas>
+                    </div>
+                </div>
+
+                <!-- 하단 미세 조정 컨트롤 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- 확대/축소 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                                <span class="flex items-center"><i data-lucide="zoom-in" class="w-3.5 h-3.5 mr-1"></i> 확대 / 축소</span>
+                                <span id="zoomValue">100%</span>
+                            </div>
+                            <input type="range" id="zoomSlider" min="0.1" max="4" step="0.01" value="1" class="w-full">
+                        </div>
+
+                        <!-- 회전 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                                <span class="flex items-center"><i data-lucide="rotate-cw" class="w-3.5 h-3.5 mr-1"></i> 미세 회전</span>
+                                <span id="rotateValue">0°</span>
+                            </div>
+                            <input type="range" id="rotateSlider" min="-180" max="180" step="1" value="0" class="w-full">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                        <button id="rotateLeft90" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition inline-flex items-center">
+                            <i data-lucide="undo-2" class="w-3.5 h-3.5 mr-1"></i> -90°
+                        </button>
+                        <button id="rotateRight90" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition inline-flex items-center">
+                            <i data-lucide="redo-2" class="w-3.5 h-3.5 mr-1"></i> +90°
+                        </button>
+                        <button id="flipHBtn" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition inline-flex items-center">
+                            <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5 mr-1"></i> 좌우반전
+                        </button>
+                        <button id="toggleGridBtn" class="ml-auto px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition inline-flex items-center">
+                            <i data-lucide="grid-3x3" class="w-3.5 h-3.5 mr-1"></i> 가이드라인 켜짐
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 우측: 실시간 미리보기 & 꾸미기 & 다운로드 -->
+            <div class="lg:col-span-5 flex flex-col space-y-4">
+                <!-- 실시간 띠부씰 미리보기 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col items-center">
+                    <div class="w-full flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center">
+                            <i data-lucide="sparkles" class="w-4 h-4 mr-1.5 text-indigo-500"></i>
+                            띠부씰 미리보기
+                        </h2>
+                        <span class="text-[11px] font-medium text-slate-400">390 × 555 px (300 DPI)</span>
+                    </div>
+
+                    <!-- 미리보기 캔버스 래퍼 -->
+                    <div class="relative p-4 bg-slate-100/80 rounded-xl border border-slate-200/70 flex items-center justify-center w-full">
+                        <canvas id="previewCanvas" class="shadow-md max-h-[260px] w-auto"></canvas>
+                    </div>
+                </div>
+
+                <!-- 띠부씰 프레임 꾸미기 옵션 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center">
+                        <i data-lucide="palette" class="w-4 h-4 mr-1.5 text-indigo-500"></i>
+                        프레임 & 스타일 설정
+                    </h2>
+
+                    <!-- 모서리 둥글기 -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                            <span>모서리 둥글기</span>
+                            <span id="radiusValue">16px</span>
+                        </div>
+                        <input type="range" id="radiusSlider" min="0" max="60" step="1" value="16" class="w-full">
+                    </div>
+
+                    <!-- 테두리 두께 & 색상 -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                                <span>테두리 두께</span>
+                                <span id="borderWidthValue">0px</span>
+                            </div>
+                            <input type="range" id="borderWidthSlider" min="0" max="30" step="1" value="0" class="w-full">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1.5">테두리 스타일</label>
+                            <div class="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
+                                <button id="borderSolidTab" class="flex-1 py-1 rounded-md bg-white text-slate-800 shadow-sm transition">단색</button>
+                                <button id="borderGradTab" class="flex-1 py-1 rounded-md text-slate-500 hover:text-slate-700 transition">그라데이션</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 단색 설정 -->
+                    <div id="solidColorPanel">
+                        <label class="block text-xs font-medium text-slate-600 mb-1.5">테두리 색상</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="color" id="borderColor" value="#ffffff" class="w-8 h-8 rounded cursor-pointer border border-slate-200 p-0.5 bg-white">
+                            <div class="flex space-x-1.5">
+                                <button data-color="#ffffff" class="color-preset w-6 h-6 rounded-full border border-slate-300 bg-white" title="화이트"></button>
+                                <button data-color="#1e293b" class="color-preset w-6 h-6 rounded-full border border-slate-300 bg-slate-800" title="블랙"></button>
+                                <button data-color="#fbcfe8" class="color-preset w-6 h-6 rounded-full border border-slate-300 bg-pink-200" title="파스텔 핑크"></button>
+                                <button data-color="#bae6fd" class="color-preset w-6 h-6 rounded-full border border-slate-300 bg-sky-200" title="파스텔 블루"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 그라데이션 설정 -->
+                    <div id="gradColorPanel" class="hidden space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <input type="color" id="gradColor1" value="#f472b6" class="w-7 h-7 rounded cursor-pointer border border-slate-200 p-0.5 bg-white" title="시작 색상">
+                                <span class="text-xs text-slate-400">→</span>
+                                <input type="color" id="gradColor2" value="#60a5fa" class="w-7 h-7 rounded cursor-pointer border border-slate-200 p-0.5 bg-white" title="끝 색상">
+                            </div>
+                            <select id="gradDirection" class="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="diag">대각선 ↘</option>
+                                <option value="vert">세로 ↓</option>
+                                <option value="horiz">가로 →</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-1.5">
+                            <span class="text-[11px] text-slate-400 mr-1">프리셋</span>
+                            <button data-c1="#f472b6" data-c2="#60a5fa" class="grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #f472b6, #60a5fa);" title="솜사탕"></button>
+                            <button data-c1="#fde047" data-c2="#fb7185" class="grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #fde047, #fb7185);" title="선셋"></button>
+                            <button data-c1="#a7f3d0" data-c2="#818cf8" class="grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #a7f3d0, #818cf8);" title="민트 퍼플"></button>
+                            <button data-c1="#f59e0b" data-c2="#fef08a" class="grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #f59e0b, #fef08a);" title="골드"></button>
+                            <button data-c1="#e2e8f0" data-c2="#64748b" class="grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #e2e8f0, #64748b);" title="실버"></button>
+                        </div>
+                    </div>
+
+                    <!-- 배경색 (이미지 여백이 보일 때) -->
+                    <div class="space-y-2.5 pt-3 border-t border-slate-100">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-slate-600">빈 공간 배경색</span>
+                            <label class="flex items-center text-xs text-slate-600 cursor-pointer">
+                                <input type="checkbox" id="transparentBg" class="rounded text-indigo-600 mr-1.5">
+                                투명
+                            </label>
+                        </div>
+                        <div id="bgControls" class="space-y-2.5">
+                            <div class="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
+                                <button id="bgSolidTab" class="flex-1 py-1 rounded-md bg-white text-slate-800 shadow-sm transition">단색</button>
+                                <button id="bgGradTab" class="flex-1 py-1 rounded-md text-slate-500 hover:text-slate-700 transition">그라데이션</button>
+                            </div>
+                            <!-- 배경 단색 설정 -->
+                            <div id="bgSolidPanel" class="flex items-center space-x-2">
+                                <input type="color" id="bgColor" value="#ffffff" class="w-8 h-8 rounded cursor-pointer border border-slate-200 p-0.5 bg-white">
+                                <div class="flex space-x-1.5">
+                                    <button data-color="#ffffff" class="bg-color-preset w-6 h-6 rounded-full border border-slate-300 bg-white" title="화이트"></button>
+                                    <button data-color="#f8fafc" class="bg-color-preset w-6 h-6 rounded-full border border-slate-300 bg-slate-50" title="연회색"></button>
+                                    <button data-color="#fce7f3" class="bg-color-preset w-6 h-6 rounded-full border border-slate-300 bg-pink-100" title="파스텔 핑크"></button>
+                                    <button data-color="#e0f2fe" class="bg-color-preset w-6 h-6 rounded-full border border-slate-300 bg-sky-100" title="파스텔 블루"></button>
+                                </div>
+                            </div>
+                            <!-- 배경 그라데이션 설정 -->
+                            <div id="bgGradPanel" class="hidden space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <input type="color" id="bgGradColor1" value="#fbcfe8" class="w-7 h-7 rounded cursor-pointer border border-slate-200 p-0.5 bg-white" title="시작 색상">
+                                        <span class="text-xs text-slate-400">→</span>
+                                        <input type="color" id="bgGradColor2" value="#bae6fd" class="w-7 h-7 rounded cursor-pointer border border-slate-200 p-0.5 bg-white" title="끝 색상">
+                                    </div>
+                                    <select id="bgGradDirection" class="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                        <option value="diag">대각선 ↘</option>
+                                        <option value="vert">세로 ↓</option>
+                                        <option value="horiz">가로 →</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-[11px] text-slate-400 mr-1">프리셋</span>
+                                    <button data-c1="#fbcfe8" data-c2="#bae6fd" class="bg-grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #fbcfe8, #bae6fd);" title="솜사탕"></button>
+                                    <button data-c1="#fef08a" data-c2="#fecdd3" class="bg-grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #fef08a, #fecdd3);" title="피치"></button>
+                                    <button data-c1="#d1fae5" data-c2="#e0e7ff" class="bg-grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #d1fae5, #e0e7ff);" title="민트 라벤더"></button>
+                                    <button data-c1="#e2e8f0" data-c2="#f8fafc" class="bg-grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #e2e8f0, #f8fafc);" title="실버 화이트"></button>
+                                    <button data-c1="#1e293b" data-c2="#475569" class="bg-grad-preset w-6 h-6 rounded-full border border-slate-300" style="background: linear-gradient(135deg, #1e293b, #475569);" title="다크"></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 다운로드 버튼 영역 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+                    <!-- 8장 묶음 슬롯 컬렉션 -->
+                    <div class="pb-3 border-b border-slate-100 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-slate-800 flex items-center">
+                                <i data-lucide="images" class="w-3.5 h-3.5 mr-1.5 text-indigo-500"></i>
+                                8장 묶음 담기 (<span id="slotCount">0</span>/8)
+                            </h3>
+                            <button id="clearSlotsBtn" class="text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
+                                전체 비우기
+                            </button>
+                        </div>
+                        <div id="slotGrid" class="grid grid-cols-4 gap-2">
+                            <!-- JS로 8개 슬롯 렌더링 -->
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="addToSlotBtn" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-medium text-xs shadow-sm transition flex items-center justify-center">
+                                <i data-lucide="plus" class="w-3.5 h-3.5 mr-1"></i>
+                                현재 씰 담기
+                            </button>
+                            <button id="download8SheetBtn" class="py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-[0.99] text-white font-semibold text-xs shadow-sm transition flex items-center justify-center">
+                                <i data-lucide="printer" class="w-3.5 h-3.5 mr-1"></i>
+                                8장 묶음 저장
+                            </button>
+                        </div>
+                    </div>
+
+                    <button id="downloadSingleBtn" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center">
+                        <i data-lucide="download" class="w-4 h-4 mr-2"></i>
+                        3.3 × 4.7 cm 띠부씰 저장 (PNG)
+                    </button>
+
+                    <button id="downloadSheetBtn" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-medium text-sm shadow-sm transition flex items-center justify-center">
+                        <i data-lucide="layout-grid" class="w-4 h-4 mr-2"></i>
+                        A4 인쇄용 시트 저장 (최대 25장 배치)
+                    </button>
+                    <p class="text-[11px] text-center text-slate-400">
+                        A4 시트는 '실제 크기(100%)'로 인쇄하시면 정확한 3.3 × 4.7 cm가 됩니다.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 토스트 메시지 박스 (alert 대체) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center space-x-2">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMsg">알림 메시지</span>
+    </div>
+
+    <!-- 웹캠 촬영 모달 -->
+    <div id="webcamModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center">
+                    <i data-lucide="camera" class="w-4 h-4 mr-1.5 text-emerald-600"></i>
+                    웹캠 촬영
+                </h3>
+                <button id="closeWebcamBtn" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-4 bg-slate-900 flex items-center justify-center relative aspect-[4/3] overflow-hidden">
+                <video id="webcamVideo" autoplay playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <!-- 3.3 x 4.7 비율 가이드 -->
+                    <div class="h-[85%] aspect-[33/47] border-2 border-white/70 rounded-xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]"></div>
+                </div>
+            </div>
+            <div class="px-5 py-4 bg-white flex items-center justify-between gap-2">
+                <button id="webcamMirrorBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition inline-flex items-center">
+                    <i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5 mr-1"></i> 좌우반전 켜짐
+                </button>
+                <div class="flex items-center space-x-2">
+                    <button id="cancelWebcamBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+                        취소
+                    </button>
+                    <button id="captureBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition inline-flex items-center">
+                        <i data-lucide="aperture" class="w-4 h-4 mr-1.5"></i>
+                        사진 찍기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Lucide 아이콘 초기화
+        lucide.createIcons();
+
+        // 상수: 3.3cm x 4.7cm @ 300 DPI
+        // 1 inch = 2.54 cm
+        // 3.3 / 2.54 * 300 ≈ 389.76 -> 390px
+        // 4.7 / 2.54 * 300 ≈ 555.12 -> 555px
+        const EXPORT_W = 390;
+        const EXPORT_H = 555;
+        const ASPECT_RATIO = 3.3 / 4.7;
+
+        // DOM 요소
+        const imageInput = document.getElementById('imageInput');
+        const dropZone = document.getElementById('dropZone');
+        const emptyState = document.getElementById('emptyState');
+        const editorCanvas = document.getElementById('editorCanvas');
+        const editorCtx = editorCanvas.getContext('2d');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const previewCtx = previewCanvas.getContext('2d');
+
+        // 컨트롤 요소
+        const zoomSlider = document.getElementById('zoomSlider');
+        const zoomValue = document.getElementById('zoomValue');
+        const rotateSlider = document.getElementById('rotateSlider');
+        const rotateValue = document.getElementById('rotateValue');
+        const rotateLeft90 = document.getElementById('rotateLeft90');
+        const rotateRight90 = document.getElementById('rotateRight90');
+        const flipHBtn = document.getElementById('flipHBtn');
+        const toggleGridBtn = document.getElementById('toggleGridBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const radiusSlider = document.getElementById('radiusSlider');
+        const radiusValue = document.getElementById('radiusValue');
+        const borderWidthSlider = document.getElementById('borderWidthSlider');
+        const borderWidthValue = document.getElementById('borderWidthValue');
+        const borderColorInput = document.getElementById('borderColor');
+        const borderSolidTab = document.getElementById('borderSolidTab');
+        const borderGradTab = document.getElementById('borderGradTab');
+        const solidColorPanel = document.getElementById('solidColorPanel');
+        const gradColorPanel = document.getElementById('gradColorPanel');
+        const gradColor1Input = document.getElementById('gradColor1');
+        const gradColor2Input = document.getElementById('gradColor2');
+        const gradDirectionSelect = document.getElementById('gradDirection');
+        const bgColorInput = document.getElementById('bgColor');
+        const transparentBgInput = document.getElementById('transparentBg');
+        const bgControls = document.getElementById('bgControls');
+        const bgSolidTab = document.getElementById('bgSolidTab');
+        const bgGradTab = document.getElementById('bgGradTab');
+        const bgSolidPanel = document.getElementById('bgSolidPanel');
+        const bgGradPanel = document.getElementById('bgGradPanel');
+        const bgGradColor1Input = document.getElementById('bgGradColor1');
+        const bgGradColor2Input = document.getElementById('bgGradColor2');
+        const bgGradDirectionSelect = document.getElementById('bgGradDirection');
+
+        const downloadSingleBtn = document.getElementById('downloadSingleBtn');
+        const downloadSheetBtn = document.getElementById('downloadSheetBtn');
+
+        // 8장 묶음 슬롯 요소 및 상태
+        const slotGrid = document.getElementById('slotGrid');
+        const slotCountEl = document.getElementById('slotCount');
+        const addToSlotBtn = document.getElementById('addToSlotBtn');
+        const clearSlotsBtn = document.getElementById('clearSlotsBtn');
+        const download8SheetBtn = document.getElementById('download8SheetBtn');
+        const MAX_SLOTS = 8;
+        let savedSlots = []; // { dataUrl, radius }
+
+        // 웹캠 요소
+        const openWebcamBtn = document.getElementById('openWebcamBtn');
+        const webcamModal = document.getElementById('webcamModal');
+        const closeWebcamBtn = document.getElementById('closeWebcamBtn');
+        const cancelWebcamBtn = document.getElementById('cancelWebcamBtn');
+        const webcamVideo = document.getElementById('webcamVideo');
+        const webcamMirrorBtn = document.getElementById('webcamMirrorBtn');
+        const captureBtn = document.getElementById('captureBtn');
+
+        let webcamStream = null;
+        let webcamMirrored = true;
+
+        // 에디터 이미지 및 상태 변수
+        let img = null;
+        const state = {
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotation: 0,
+            flipH: false,
+            showGrid: true,
+            radius: 16,
+            borderWidth: 0,
+            borderColor: '#ffffff',
+            borderType: 'solid', // 'solid' | 'gradient'
+            gradColor1: '#f472b6',
+            gradColor2: '#60a5fa',
+            gradDirection: 'diag', // 'diag' | 'vert' | 'horiz'
+            bgColor: '#ffffff',
+            bgType: 'solid', // 'solid' | 'gradient'
+            bgGradColor1: '#fbcfe8',
+            bgGradColor2: '#bae6fd',
+            bgGradDirection: 'diag', // 'diag' | 'vert' | 'horiz'
+            transparentBg: false
+        };
+
+        // 드래그 상태
+        let isDragging = false;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+
+        // 에디터 캔버스 내 크롭 박스 크기 계산
+        let cropBox = { w: 0, h: 0, x: 0, y: 0 };
+
+        // 미리보기 캔버스 해상도 고정
+        previewCanvas.width = EXPORT_W;
+        previewCanvas.height = EXPORT_H;
+
+        // 토스트 알림 함수
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            toastMsg.textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        // 에디터 캔버스 리사이즈
+        function resizeEditorCanvas() {
+            const rect = dropZone.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            editorCanvas.width = rect.width * dpr;
+            editorCanvas.height = rect.height * dpr;
+            editorCanvas.style.width = `${rect.width}px`;
+            editorCanvas.style.height = `${rect.height}px`;
+            editorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // 크롭 박스 크기 (캔버스 높이의 80% 또는 너비의 75% 중 작은 쪽)
+            const maxH = rect.height * 0.80;
+            const maxW = rect.width * 0.75;
+            let h = maxH;
+            let w = h * ASPECT_RATIO;
+            if (w > maxW) {
+                w = maxW;
+                h = w / ASPECT_RATIO;
+            }
+            cropBox = {
+                w: w,
+                h: h,
+                x: (rect.width - w) / 2,
+                y: (rect.height - h) / 2
+            };
+
+            renderAll();
+        }
+
+        window.addEventListener('resize', resizeEditorCanvas);
+
+        // 이미지 로드 처리
+        function handleImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) {
+                showToast('이미지 파일만 업로드할 수 있습니다.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const newImg = new Image();
+                newImg.onload = () => {
+                    img = newImg;
+                    emptyState.classList.add('hidden');
+                    editorCanvas.classList.remove('hidden');
+                    resizeEditorCanvas();
+                    resetTransform();
+                    showToast('사진을 불러왔습니다.');
+                };
+                newImg.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 초기 배율 및 위치 설정 (크롭 박스를 가득 채우도록)
+        function resetTransform() {
+            if (!img) return;
+            state.x = 0;
+            state.y = 0;
+            state.rotation = 0;
+            state.flipH = false;
+
+            const scaleX = cropBox.w / img.width;
+            const scaleY = cropBox.h / img.height;
+            state.scale = Math.max(scaleX, scaleY);
+
+            syncSliders();
+            renderAll();
+        }
+
+        function syncSliders() {
+            zoomSlider.value = Math.min(Math.max(state.scale, 0.1), 4);
+            zoomValue.textContent = `${Math.round(state.scale * 100)}%`;
+            rotateSlider.value = state.rotation;
+            rotateValue.textContent = `${state.rotation}°`;
+        }
+
+        // 둥근 사각형 Path 유틸리티
+        function drawRoundedRectPath(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        // 전체 렌더링
+        function renderAll() {
+            renderEditor();
+            renderResult(previewCtx, EXPORT_W, EXPORT_H);
+        }
+
+        // 에디터 캔버스 렌더링
+        function renderEditor() {
+            if (!img) return;
+            const width = editorCanvas.clientWidth;
+            const height = editorCanvas.clientHeight;
+            editorCtx.clearRect(0, 0, width, height);
+
+            const cx = cropBox.x + cropBox.w / 2;
+            const cy = cropBox.y + cropBox.h / 2;
+
+            // 1. 배경 이미지 그리기
+            editorCtx.save();
+            editorCtx.translate(cx + state.x, cy + state.y);
+            editorCtx.rotate(state.rotation * Math.PI / 180);
+            editorCtx.scale(state.flipH ? -state.scale : state.scale, state.scale);
+            editorCtx.drawImage(img, -img.width / 2, -img.height / 2);
+            editorCtx.restore();
+
+            // 2. 크롭 영역 외부 어둡게 마스킹
+            const previewRadius = (state.radius / EXPORT_W) * cropBox.w;
+            editorCtx.save();
+            editorCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            editorCtx.beginPath();
+            editorCtx.rect(0, 0, width, height);
+            // 구멍 뚫기 (evenodd)
+            const r = Math.min(previewRadius, cropBox.w / 2, cropBox.h / 2);
+            editorCtx.moveTo(cropBox.x + r, cropBox.y);
+            editorCtx.arcTo(cropBox.x + cropBox.w, cropBox.y, cropBox.x + cropBox.w, cropBox.y + cropBox.h, r);
+            editorCtx.arcTo(cropBox.x + cropBox.w, cropBox.y + cropBox.h, cropBox.x, cropBox.y + cropBox.h, r);
+            editorCtx.arcTo(cropBox.x, cropBox.y + cropBox.h, cropBox.x, cropBox.y, r);
+            editorCtx.arcTo(cropBox.x, cropBox.y, cropBox.x + cropBox.w, cropBox.y, r);
+            editorCtx.closePath();
+            editorCtx.fill('evenodd');
+            editorCtx.restore();
+
+            // 3. 가이드라인 (3등분선 + 얼굴 중심선)
+            if (state.showGrid) {
+                editorCtx.save();
+                drawRoundedRectPath(editorCtx, cropBox.x, cropBox.y, cropBox.w, cropBox.h, previewRadius);
+                editorCtx.clip();
+
+                editorCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+                editorCtx.lineWidth = 1;
+                editorCtx.beginPath();
+                // 세로 3등분
+                editorCtx.moveTo(cropBox.x + cropBox.w / 3, cropBox.y);
+                editorCtx.lineTo(cropBox.x + cropBox.w / 3, cropBox.y + cropBox.h);
+                editorCtx.moveTo(cropBox.x + (cropBox.w * 2) / 3, cropBox.y);
+                editorCtx.lineTo(cropBox.x + (cropBox.w * 2) / 3, cropBox.y + cropBox.h);
+                // 가로 3등분
+                editorCtx.moveTo(cropBox.x, cropBox.y + cropBox.h / 3);
+                editorCtx.lineTo(cropBox.x + cropBox.w, cropBox.y + cropBox.h / 3);
+                editorCtx.moveTo(cropBox.x, cropBox.y + (cropBox.h * 2) / 3);
+                editorCtx.lineTo(cropBox.x + cropBox.w, cropBox.y + (cropBox.h * 2) / 3);
+                editorCtx.stroke();
+                editorCtx.restore();
+            }
+
+            // 4. 크롭 박스 외곽선
+            editorCtx.save();
+            drawRoundedRectPath(editorCtx, cropBox.x, cropBox.y, cropBox.w, cropBox.h, previewRadius);
+            editorCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            editorCtx.lineWidth = 2;
+            editorCtx.stroke();
+            editorCtx.restore();
+        }
+
+        // 최종 결과물 캔버스 렌더링 (미리보기 & 다운로드 공용)
+        function renderResult(ctx, w, h) {
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.save();
+            // 모서리 둥글기 클리핑
+            drawRoundedRectPath(ctx, 0, 0, w, h, state.radius);
+            ctx.clip();
+
+            // 배경색 채우기
+            if (!state.transparentBg) {
+                if (state.bgType === 'gradient') {
+                    let bgGrad;
+                    if (state.bgGradDirection === 'vert') {
+                        bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+                    } else if (state.bgGradDirection === 'horiz') {
+                        bgGrad = ctx.createLinearGradient(0, 0, w, 0);
+                    } else {
+                        bgGrad = ctx.createLinearGradient(0, 0, w, h);
+                    }
+                    bgGrad.addColorStop(0, state.bgGradColor1);
+                    bgGrad.addColorStop(1, state.bgGradColor2);
+                    ctx.fillStyle = bgGrad;
+                } else {
+                    ctx.fillStyle = state.bgColor;
+                }
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            // 이미지 그리기
+            if (img && cropBox.w > 0) {
+                const ratio = w / cropBox.w;
+                ctx.save();
+                ctx.translate(w / 2 + state.x * ratio, h / 2 + state.y * ratio);
+                ctx.rotate(state.rotation * Math.PI / 180);
+                const finalScale = state.scale * ratio;
+                ctx.scale(state.flipH ? -finalScale : finalScale, finalScale);
+                ctx.drawImage(img, -img.width / 2, -img.height / 2);
+                ctx.restore();
+            } else {
+                // 이미지 없을 때 플레이스홀더
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 24px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('3.3 × 4.7 cm', w / 2, h / 2 - 10);
+                ctx.font = '18px sans-serif';
+                ctx.fillText('사진을 불러와 주세요', w / 2, h / 2 + 24);
+            }
+
+            // 테두리 그리기
+            if (state.borderWidth > 0) {
+                drawRoundedRectPath(ctx, 0, 0, w, h, state.radius);
+                if (state.borderType === 'gradient') {
+                    let grad;
+                    if (state.gradDirection === 'vert') {
+                        grad = ctx.createLinearGradient(0, 0, 0, h);
+                    } else if (state.gradDirection === 'horiz') {
+                        grad = ctx.createLinearGradient(0, 0, w, 0);
+                    } else {
+                        grad = ctx.createLinearGradient(0, 0, w, h);
+                    }
+                    grad.addColorStop(0, state.gradColor1);
+                    grad.addColorStop(1, state.gradColor2);
+                    ctx.strokeStyle = grad;
+                } else {
+                    ctx.strokeStyle = state.borderColor;
+                }
+                ctx.lineWidth = state.borderWidth * 2; // clip 내부에 그려지므로 2배
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 파일 업로드 이벤트
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleImageFile(e.target.files[0]);
+            }
+        });
+
+        // 웹캠 열기 / 닫기 / 촬영
+        async function openWebcam() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('이 브라우저에서는 웹캠을 지원하지 않습니다.');
+                return;
+            }
+            try {
+                webcamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+                    audio: false
+                });
+                webcamVideo.srcObject = webcamStream;
+                webcamModal.classList.remove('hidden');
+                webcamModal.classList.add('flex');
+                lucide.createIcons();
+            } catch (err) {
+                showToast('카메라 권한을 허용하거나 연결 상태를 확인해 주세요.');
+            }
+        }
+
+        function closeWebcam() {
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+                webcamStream = null;
+            }
+            webcamVideo.srcObject = null;
+            webcamModal.classList.add('hidden');
+            webcamModal.classList.remove('flex');
+        }
+
+        openWebcamBtn.addEventListener('click', openWebcam);
+        closeWebcamBtn.addEventListener('click', closeWebcam);
+        cancelWebcamBtn.addEventListener('click', closeWebcam);
+
+        webcamMirrorBtn.addEventListener('click', () => {
+            webcamMirrored = !webcamMirrored;
+            webcamVideo.classList.toggle('scale-x-[-1]', webcamMirrored);
+            webcamMirrorBtn.innerHTML = `<i data-lucide="flip-horizontal-2" class="w-3.5 h-3.5 mr-1"></i> 좌우반전 ${webcamMirrored ? '켜짐' : '꺼짐'}`;
+            lucide.createIcons();
+        });
+
+        captureBtn.addEventListener('click', () => {
+            if (!webcamVideo.videoWidth || !webcamVideo.videoHeight) {
+                showToast('카메라 영상이 아직 준비되지 않았습니다.');
+                return;
+            }
+            const capCanvas = document.createElement('canvas');
+            capCanvas.width = webcamVideo.videoWidth;
+            capCanvas.height = webcamVideo.videoHeight;
+            const capCtx = capCanvas.getContext('2d');
+            if (webcamMirrored) {
+                capCtx.translate(capCanvas.width, 0);
+                capCtx.scale(-1, 1);
+            }
+            capCtx.drawImage(webcamVideo, 0, 0, capCanvas.width, capCanvas.height);
+
+            const capturedImg = new Image();
+            capturedImg.onload = () => {
+                img = capturedImg;
+                emptyState.classList.add('hidden');
+                editorCanvas.classList.remove('hidden');
+                resizeEditorCanvas();
+                resetTransform();
+                closeWebcam();
+                showToast('웹캠 사진이 적용되었습니다!');
+            };
+            capturedImg.src = capCanvas.toDataURL('image/png');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('ring-4', 'ring-indigo-400/50');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('ring-4', 'ring-indigo-400/50');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleImageFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 캔버스 마우스/터치 드래그 이동
+        editorCanvas.addEventListener('pointerdown', (e) => {
+            if (!img) return;
+            isDragging = true;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            editorCanvas.setPointerCapture(e.pointerId);
+        });
+
+        editorCanvas.addEventListener('pointermove', (e) => {
+            if (!isDragging || !img) return;
+            const dx = e.clientX - lastPointerX;
+            const dy = e.clientY - lastPointerY;
+            state.x += dx;
+            state.y += dy;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            renderAll();
+        });
+
+        editorCanvas.addEventListener('pointerup', () => {
+            isDragging = false;
+        });
+
+        // 마우스 휠 확대/축소
+        editorCanvas.addEventListener('wheel', (e) => {
+            if (!img) return;
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.05 : 0.95;
+            state.scale = Math.min(Math.max(state.scale * zoomFactor, 0.1), 6);
+            syncSliders();
+            renderAll();
+        }, { passive: false });
+
+        // 슬라이더 & 버튼 이벤트
+        zoomSlider.addEventListener('input', (e) => {
+            state.scale = parseFloat(e.target.value);
+            zoomValue.textContent = `${Math.round(state.scale * 100)}%`;
+            renderAll();
+        });
+
+        rotateSlider.addEventListener('input', (e) => {
+            state.rotation = parseInt(e.target.value, 10);
+            rotateValue.textContent = `${state.rotation}°`;
+            renderAll();
+        });
+
+        rotateLeft90.addEventListener('click', () => {
+            state.rotation = ((state.rotation - 90 + 180) % 360) - 180;
+            syncSliders();
+            renderAll();
+        });
+
+        rotateRight90.addEventListener('click', () => {
+            state.rotation = ((state.rotation + 90 + 180) % 360) - 180;
+            syncSliders();
+            renderAll();
+        });
+
+        flipHBtn.addEventListener('click', () => {
+            state.flipH = !state.flipH;
+            renderAll();
+        });
+
+        toggleGridBtn.addEventListener('click', () => {
+            state.showGrid = !state.showGrid;
+            toggleGridBtn.innerHTML = `<i data-lucide="grid-3x3" class="w-3.5 h-3.5 mr-1"></i> 가이드라인 ${state.showGrid ? '켜짐' : '꺼짐'}`;
+            lucide.createIcons();
+            renderAll();
+        });
+
+        resetBtn.addEventListener('click', resetTransform);
+
+        radiusSlider.addEventListener('input', (e) => {
+            state.radius = parseInt(e.target.value, 10);
+            radiusValue.textContent = `${state.radius}px`;
+            renderAll();
+        });
+
+        borderWidthSlider.addEventListener('input', (e) => {
+            state.borderWidth = parseInt(e.target.value, 10);
+            borderWidthValue.textContent = `${state.borderWidth}px`;
+            renderAll();
+        });
+
+        borderColorInput.addEventListener('input', (e) => {
+            state.borderColor = e.target.value;
+            renderAll();
+        });
+
+        function setBorderTab(type) {
+            state.borderType = type;
+            if (type === 'solid') {
+                borderSolidTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+                borderSolidTab.classList.remove('text-slate-500');
+                borderGradTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                borderGradTab.classList.add('text-slate-500');
+                solidColorPanel.classList.remove('hidden');
+                gradColorPanel.classList.add('hidden');
+            } else {
+                borderGradTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+                borderGradTab.classList.remove('text-slate-500');
+                borderSolidTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                borderSolidTab.classList.add('text-slate-500');
+                gradColorPanel.classList.remove('hidden');
+                solidColorPanel.classList.add('hidden');
+                if (state.borderWidth === 0) {
+                    state.borderWidth = 10;
+                    borderWidthSlider.value = 10;
+                    borderWidthValue.textContent = '10px';
+                }
+            }
+            renderAll();
+        }
+
+        borderSolidTab.addEventListener('click', () => setBorderTab('solid'));
+        borderGradTab.addEventListener('click', () => setBorderTab('gradient'));
+
+        gradColor1Input.addEventListener('input', (e) => {
+            state.gradColor1 = e.target.value;
+            renderAll();
+        });
+
+        gradColor2Input.addEventListener('input', (e) => {
+            state.gradColor2 = e.target.value;
+            renderAll();
+        });
+
+        gradDirectionSelect.addEventListener('change', (e) => {
+            state.gradDirection = e.target.value;
+            renderAll();
+        });
+
+        document.querySelectorAll('.grad-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const c1 = btn.getAttribute('data-c1');
+                const c2 = btn.getAttribute('data-c2');
+                state.gradColor1 = c1;
+                state.gradColor2 = c2;
+                gradColor1Input.value = c1;
+                gradColor2Input.value = c2;
+                if (state.borderWidth === 0) {
+                    state.borderWidth = 10;
+                    borderWidthSlider.value = 10;
+                    borderWidthValue.textContent = '10px';
+                }
+                renderAll();
+            });
+        });
+
+        document.querySelectorAll('.color-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const color = btn.getAttribute('data-color');
+                state.borderColor = color;
+                borderColorInput.value = color;
+                if (state.borderWidth === 0) {
+                    state.borderWidth = 8;
+                    borderWidthSlider.value = 8;
+                    borderWidthValue.textContent = '8px';
+                }
+                renderAll();
+            });
+        });
+
+        bgColorInput.addEventListener('input', (e) => {
+            state.bgColor = e.target.value;
+            transparentBgInput.checked = false;
+            state.transparentBg = false;
+            bgControls.classList.remove('opacity-50', 'pointer-events-none');
+            renderAll();
+        });
+
+        function setBgTab(type) {
+            state.bgType = type;
+            transparentBgInput.checked = false;
+            state.transparentBg = false;
+            bgControls.classList.remove('opacity-50', 'pointer-events-none');
+            if (type === 'solid') {
+                bgSolidTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+                bgSolidTab.classList.remove('text-slate-500');
+                bgGradTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                bgGradTab.classList.add('text-slate-500');
+                bgSolidPanel.classList.remove('hidden');
+                bgGradPanel.classList.add('hidden');
+            } else {
+                bgGradTab.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+                bgGradTab.classList.remove('text-slate-500');
+                bgSolidTab.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+                bgSolidTab.classList.add('text-slate-500');
+                bgGradPanel.classList.remove('hidden');
+                bgSolidPanel.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        bgSolidTab.addEventListener('click', () => setBgTab('solid'));
+        bgGradTab.addEventListener('click', () => setBgTab('gradient'));
+
+        bgGradColor1Input.addEventListener('input', (e) => {
+            state.bgGradColor1 = e.target.value;
+            transparentBgInput.checked = false;
+            state.transparentBg = false;
+            bgControls.classList.remove('opacity-50', 'pointer-events-none');
+            renderAll();
+        });
+
+        bgGradColor2Input.addEventListener('input', (e) => {
+            state.bgGradColor2 = e.target.value;
+            transparentBgInput.checked = false;
+            state.transparentBg = false;
+            bgControls.classList.remove('opacity-50', 'pointer-events-none');
+            renderAll();
+        });
+
+        bgGradDirectionSelect.addEventListener('change', (e) => {
+            state.bgGradDirection = e.target.value;
+            renderAll();
+        });
+
+        document.querySelectorAll('.bg-color-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const color = btn.getAttribute('data-color');
+                state.bgColor = color;
+                bgColorInput.value = color;
+                transparentBgInput.checked = false;
+                state.transparentBg = false;
+                bgControls.classList.remove('opacity-50', 'pointer-events-none');
+                renderAll();
+            });
+        });
+
+        document.querySelectorAll('.bg-grad-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const c1 = btn.getAttribute('data-c1');
+                const c2 = btn.getAttribute('data-c2');
+                state.bgGradColor1 = c1;
+                state.bgGradColor2 = c2;
+                bgGradColor1Input.value = c1;
+                bgGradColor2Input.value = c2;
+                transparentBgInput.checked = false;
+                state.transparentBg = false;
+                bgControls.classList.remove('opacity-50', 'pointer-events-none');
+                renderAll();
+            });
+        });
+
+        transparentBgInput.addEventListener('change', (e) => {
+            state.transparentBg = e.target.checked;
+            if (state.transparentBg) {
+                bgControls.classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                bgControls.classList.remove('opacity-50', 'pointer-events-none');
+            }
+            renderAll();
+        });
+
+        transparentBgInput.addEventListener('change', (e) => {
+            state.transparentBg = e.target.checked;
+            renderAll();
+        });
+
+        // 단일 띠부씰 다운로드
+        downloadSingleBtn.addEventListener('click', () => {
+            if (!img) {
+                showToast('먼저 사진을 불러와 주세요.');
+                return;
+            }
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = EXPORT_W;
+            outCanvas.height = EXPORT_H;
+            const outCtx = outCanvas.getContext('2d');
+            renderResult(outCtx, EXPORT_W, EXPORT_H);
+
+            const link = document.createElement('a');
+            link.download = `ttibuseal_3.3x4.7_${Date.now()}.png`;
+            link.href = outCanvas.toDataURL('image/png');
+            link.click();
+            showToast('3.3 × 4.7 cm 띠부씰이 저장되었습니다!');
+        });
+
+        // A4 인쇄용 시트 다운로드 (300 DPI: 2480 x 3508 px)
+        downloadSheetBtn.addEventListener('click', () => {
+            if (!img) {
+                showToast('먼저 사진을 불러와 주세요.');
+                return;
+            }
+            const A4_W = 2480;
+            const A4_H = 3508;
+            const sheetCanvas = document.createElement('canvas');
+            sheetCanvas.width = A4_W;
+            sheetCanvas.height = A4_H;
+            const sCtx = sheetCanvas.getContext('2d');
+
+            // 흰색 배경
+            sCtx.fillStyle = '#ffffff';
+            sCtx.fillRect(0, 0, A4_W, A4_H);
+
+            // 개별 띠부씰 캔버스 생성
+            const singleCanvas = document.createElement('canvas');
+            singleCanvas.width = EXPORT_W;
+            singleCanvas.height = EXPORT_H;
+            renderResult(singleCanvas.getContext('2d'), EXPORT_W, EXPORT_H);
+
+            // A4에 5 x 5 배치 (여백 계산)
+            const cols = 5;
+            const rows = 5;
+            const gapX = 55;
+            const gapY = 65;
+            const totalW = cols * EXPORT_W + (cols - 1) * gapX;
+            const totalH = rows * EXPORT_H + (rows - 1) * gapY;
+            const startX = (A4_W - totalW) / 2;
+            const startY = (A4_H - totalH) / 2;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const x = startX + c * (EXPORT_W + gapX);
+                    const y = startY + r * (EXPORT_H + gapY);
+                    sCtx.drawImage(singleCanvas, x, y);
+
+                    // 자르기 편한 옅은 점선 가이드
+                    sCtx.save();
+                    sCtx.strokeStyle = '#cbd5e1';
+                    sCtx.lineWidth = 2;
+                    sCtx.setLineDash([8, 6]);
+                    drawRoundedRectPath(sCtx, x - 1, y - 1, EXPORT_W + 2, EXPORT_H + 2, state.radius);
+                    sCtx.stroke();
+                    sCtx.restore();
+                }
+            }
+
+            const link = document.createElement('a');
+            link.download = `ttibuseal_A4_sheet_${Date.now()}.png`;
+            link.href = sheetCanvas.toDataURL('image/png');
+            link.click();
+            showToast('A4 인쇄용 시트(25장)가 저장되었습니다!');
+        });
+
+        // 8장 묶음 슬롯 UI 렌더링
+        function renderSlots() {
+            slotCountEl.textContent = savedSlots.length;
+            slotGrid.innerHTML = '';
+
+            for (let i = 0; i < MAX_SLOTS; i++) {
+                const slot = savedSlots[i];
+                const div = document.createElement('div');
+                div.className = 'relative aspect-[33/47] rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden group';
+
+                if (slot) {
+                    const imgEl = document.createElement('img');
+                    imgEl.src = slot.dataUrl;
+                    imgEl.className = 'w-full h-full object-contain';
+                    div.classList.remove('border-dashed');
+                    div.classList.add('border-solid', 'border-indigo-200', 'bg-white', 'shadow-sm');
+                    div.appendChild(imgEl);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-900/75 text-white text-[10px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-rose-600';
+                    delBtn.innerHTML = '×';
+                    delBtn.title = '삭제';
+                    delBtn.addEventListener('click', () => {
+                        savedSlots.splice(i, 1);
+                        renderSlots();
+                    });
+                    div.appendChild(delBtn);
+                } else {
+                    const num = document.createElement('span');
+                    num.className = 'text-[10px] font-medium text-slate-300';
+                    num.textContent = i + 1;
+                    div.appendChild(num);
+                }
+
+                slotGrid.appendChild(div);
+            }
+        }
+
+        // 현재 편집 중인 띠부씰을 슬롯에 담기
+        addToSlotBtn.addEventListener('click', () => {
+            if (!img) {
+                showToast('먼저 사진을 불러와 주세요.');
+                return;
+            }
+            if (savedSlots.length >= MAX_SLOTS) {
+                showToast('이미 8장이 모두 찼습니다. 하나를 삭제하거나 전체 비우기를 눌러주세요.');
+                return;
+            }
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = EXPORT_W;
+            outCanvas.height = EXPORT_H;
+            renderResult(outCanvas.getContext('2d'), EXPORT_W, EXPORT_H);
+
+            savedSlots.push({
+                dataUrl: outCanvas.toDataURL('image/png'),
+                radius: state.radius
+            });
+            renderSlots();
+            showToast(`${savedSlots.length}번째 띠부씰이 담겼습니다!`);
+        });
+
+        // 슬롯 전체 비우기
+        clearSlotsBtn.addEventListener('click', () => {
+            if (savedSlots.length === 0) return;
+            savedSlots = [];
+            renderSlots();
+            showToast('담긴 띠부씰을 모두 비웠습니다.');
+        });
+
+        // 8장 묶음 시트 하나로 출력 (4열 x 2행, 각 3.3 x 4.7 cm @ 300 DPI)
+        download8SheetBtn.addEventListener('click', async () => {
+            if (savedSlots.length === 0) {
+                showToast('먼저 "현재 씰 담기"로 최소 1장 이상 담아주세요.');
+                return;
+            }
+            const cols = 4;
+            const rows = 2;
+            const gapX = 48;
+            const gapY = 48;
+            const padX = 60;
+            const padY = 60;
+            const sheetW = padX * 2 + cols * EXPORT_W + (cols - 1) * gapX;
+            const sheetH = padY * 2 + rows * EXPORT_H + (rows - 1) * gapY;
+
+            const sheetCanvas = document.createElement('canvas');
+            sheetCanvas.width = sheetW;
+            sheetCanvas.height = sheetH;
+            const sCtx = sheetCanvas.getContext('2d');
+
+            // 흰색 배경
+            sCtx.fillStyle = '#ffffff';
+            sCtx.fillRect(0, 0, sheetW, sheetH);
+
+            // 이미지 로드 후 순차 배치
+            const loadImg = (src) => new Promise((resolve) => {
+                const im = new Image();
+                im.onload = () => resolve(im);
+                im.src = src;
+            });
+
+            for (let i = 0; i < savedSlots.length; i++) {
+                const r = Math.floor(i / cols);
+                const c = i % cols;
+                const x = padX + c * (EXPORT_W + gapX);
+                const y = padY + r * (EXPORT_H + gapY);
+
+                const im = await loadImg(savedSlots[i].dataUrl);
+                sCtx.drawImage(im, x, y, EXPORT_W, EXPORT_H);
+
+                // 자르기 점선 가이드
+                sCtx.save();
+                sCtx.strokeStyle = '#cbd5e1';
+                sCtx.lineWidth = 2;
+                sCtx.setLineDash([8, 6]);
+                drawRoundedRectPath(sCtx, x - 1, y - 1, EXPORT_W + 2, EXPORT_H + 2, savedSlots[i].radius);
+                sCtx.stroke();
+                sCtx.restore();
+            }
+
+            const link = document.createElement('a');
+            link.download = `ttibuseal_8pack_${Date.now()}.png`;
+            link.href = sheetCanvas.toDataURL('image/png');
+            link.click();
+            showToast(`${savedSlots.length}장 묶음 시트가 저장되었습니다!`);
+        });
+
+        // 초기 렌더링
+        renderSlots();
+        resizeEditorCanvas();
+    </script>
+</body>
+</html>
